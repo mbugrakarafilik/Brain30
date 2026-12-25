@@ -43,25 +43,14 @@ struct SquareFillView: View {
 }
 
 class SquareFillEngineWrapper: ObservableObject {
-    private let engine = SquareFillEngine(random: Random.Default())
+    private let engine = SquareFillEngine()
     private var timer: Timer? = nil
 
-    @Published var state: SquareFillState = SquareFillState(
-        rows: 8,
-        cols: 8,
-        grid: [],
-        words: [],
-        completedWordIds: [],
-        selectedRow: nil,
-        selectedCol: nil,
-        activeWordId: nil,
-        activeTypingIsHorizontal: true,
-        activeClue: nil,
-        totalWords: 6,
-        score: 0,
-        timeElapsedSeconds: 0,
-        status: SquareFillStatus.idle
-    )
+    @Published var state: SquareFillState
+
+    init() {
+        self.state = engine.state
+    }
 
     func startNewGame() {
         self.state = engine.startNewGame()
@@ -83,12 +72,9 @@ class SquareFillEngineWrapper: ObservableObject {
     }
 
     func inputLetter(char: Character) {
-        if let asciiVal = char.utf8.first {
-            let kotlinChar = KotlinChar(value: UInt16(asciiVal))
-            self.state = engine.inputLetter(char: kotlinChar)
-            if self.state.status == .finished {
-                timer?.invalidate()
-            }
+        self.state = engine.inputLetterText(text: String(char))
+        if self.state.status == .finished {
+            timer?.invalidate()
         }
     }
 
@@ -170,8 +156,8 @@ struct SquareFillPlayingView: View {
                 ForEach(0..<Int(state.rows), id: \.self) { r in
                     HStack(spacing: 4) {
                         ForEach(0..<Int(state.cols), id: \.self) { c in
-                            if let cell = (r < state.grid.count && c < (state.grid[r] as? [CrosswordCell])?.count ?? 0) ? ((state.grid[r] as? [CrosswordCell])?[c]) : nil {
-                                let isSelected = (state.selectedRow?.intValue == r && state.selectedCol?.intValue == c)
+                            if let cell = state.getCell(row: Int32(r), col: Int32(c)) {
+                                let isSelected = state.isCellSelected(row: Int32(r), col: Int32(c))
                                 CrosswordCellView(cell: cell, isSelected: isSelected)
                                     .onTapGesture {
                                         if cell.isEditable {
@@ -218,7 +204,7 @@ struct CrosswordCellView: View {
                     RoundedRectangle(cornerRadius: 6)
                         .stroke(cell.isCorrectInWord ? Color.green : (cell.isWrongInWord ? Color.red : (isSelected ? Color.orange : (cell.isPreFilled ? Color(red: 0.48, green: 0.30, blue: 1.0) : Color.white.opacity(0.2)))), lineWidth: (isSelected || cell.isCorrectInWord || cell.isWrongInWord) ? 2 : 1)
 
-                    if let charStr = cell.displayChar?.description {
+                    if let charStr = cell.displayText {
                         Text(charStr)
                             .font(.system(size: 16, weight: (cell.isPreFilled || cell.isCorrectInWord) ? .black : .bold))
                             .foregroundColor(.white)

@@ -35,8 +35,9 @@ data class SpeedMathState(
 }
 
 class SpeedMathEngine(
-    private val random: Random = Random
+    private val random: Random
 ) {
+    constructor() : this(Random)
     var state: SpeedMathState = SpeedMathState()
         private set
 

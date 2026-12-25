@@ -46,21 +46,14 @@ struct WordRushView: View {
 }
 
 class WordRushEngineWrapper: ObservableObject {
-    private let engine = WordRushEngine(random: Random.Default())
+    private let engine = WordRushEngine()
     private var timer: Timer? = nil
 
-    @Published var state: WordRushState = WordRushState(
-        words: [],
-        currentWordIndex: 0,
-        availableLetters: [],
-        selectedLetters: [],
-        score: 0,
-        correctWordsCount: 0,
-        totalWords: 5,
-        timeElapsedSeconds: 0,
-        status: WordRushStatus.idle,
-        isWrongAttempt: false
-    )
+    @Published var state: WordRushState
+
+    init() {
+        self.state = engine.state
+    }
 
     func startNewGame() {
         self.state = engine.startNewGame(count: 5)
@@ -228,8 +221,8 @@ struct WordRushPlayingView: View {
                         RoundedRectangle(cornerRadius: 10)
                             .stroke(isWrong ? Color.red : (tile != nil ? Color(red: 0.48, green: 0.30, blue: 1.0) : Color.white.opacity(0.2)), lineWidth: 2)
 
-                        if let charVal = tile?.char {
-                            Text(String(UnicodeScalar(UInt8(charVal.value))!))
+                        if let tile = tile {
+                            Text(tile.text)
                                 .font(.system(size: fontSize, weight: .black))
                                 .foregroundColor(.white)
                         }
@@ -259,7 +252,7 @@ struct WordRushPlayingView: View {
                         RoundedRectangle(cornerRadius: 12)
                             .stroke(Color(red: 0.48, green: 0.30, blue: 1.0), lineWidth: 2)
 
-                        Text(String(UnicodeScalar(UInt8(tile.char.value))!))
+                        Text(tile.text)
                             .font(.system(size: fontSize, weight: .bold))
                             .foregroundColor(.white)
                     }

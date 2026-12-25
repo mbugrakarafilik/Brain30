@@ -18,7 +18,10 @@ enum class WordRushStatus {
 data class LetterTile(
     val id: Int,
     val char: Char
-)
+) {
+    val text: String
+        get() = char.toString()
+}
 
 data class WordRushState(
     val words: List<WordRushItem> = emptyList(),
@@ -40,8 +43,9 @@ data class WordRushState(
 }
 
 class WordRushEngine(
-    private val random: Random = Random
+    private val random: Random
 ) {
+    constructor() : this(Random)
     var state: WordRushState = WordRushState()
         private set
 

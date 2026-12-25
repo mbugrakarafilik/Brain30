@@ -33,8 +33,9 @@ data class PairMatchState(
 }
 
 class PairMatchEngine(
-    private val random: Random = Random
+    private val random: Random
 ) {
+    constructor() : this(Random)
     var state: PairMatchState = PairMatchState()
         private set
 

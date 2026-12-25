@@ -115,6 +115,28 @@ object SeasonEngine {
         )
     }
 
+    fun generateSeasonStateFromStrings(
+        today: LocalDate,
+        completedDays: List<String>,
+        completedGamesByDay: Map<String, List<String>>
+    ): SeasonState {
+        val completedDaysSet = completedDays.mapNotNull { it.toIntOrNull() }.toSet()
+        val gamesMap = completedGamesByDay.entries
+            .mapNotNull { (dayStr, names) ->
+                val day = dayStr.toIntOrNull() ?: return@mapNotNull null
+                val types = names.mapNotNull { name ->
+                    GameType.entries.firstOrNull { it.name == name }
+                }.toSet()
+                day to types
+            }
+            .toMap()
+        return generateSeasonState(
+            today = today,
+            completedDays = completedDaysSet,
+            completedDayGamesMap = gamesMap
+        )
+    }
+
     private fun getDaysInMonth(year: Int, monthNumber: Int): Int {
         return when (monthNumber) {
             2 -> if (isLeapYear(year)) 29 else 28

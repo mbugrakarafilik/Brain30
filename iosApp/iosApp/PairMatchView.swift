@@ -37,21 +37,14 @@ struct PairMatchView: View {
 }
 
 class PairMatchEngineWrapper: ObservableObject {
-    private let engine = PairMatchEngine(random: Random.Default())
+    private let engine = PairMatchEngine()
     private var timer: Timer? = nil
 
-    @Published var state: PairMatchState = PairMatchState(
-        cards: [],
-        firstFlippedCardId: nil,
-        secondFlippedCardId: nil,
-        matchedPairsCount: 0,
-        totalPairs: 8,
-        movesCount: 0,
-        score: 0,
-        timeElapsedSeconds: 0,
-        isProcessingMismatch: false,
-        status: PairMatchStatus.idle
-    )
+    @Published var state: PairMatchState
+
+    init() {
+        self.state = engine.state
+    }
 
     func startNewGame() {
         self.state = engine.startNewGame()

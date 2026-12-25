@@ -37,20 +37,14 @@ struct SpeedMathView: View {
 }
 
 class SpeedMathEngineWrapper: ObservableObject {
-    private let engine = SpeedMathEngine(random: Random.Default())
+    private let engine = SpeedMathEngine()
     private var timer: Timer? = nil
 
-    @Published var state: SpeedMathState = SpeedMathState(
-        questions: [],
-        currentQuestionIndex: 0,
-        score: 0,
-        correctCount: 0,
-        totalQuestions: 15,
-        timeElapsedSeconds: 0,
-        status: SpeedMathStatus.idle,
-        lastSelectedOption: nil,
-        isLastAnswerCorrect: nil
-    )
+    @Published var state: SpeedMathState
+
+    init() {
+        self.state = engine.state
+    }
 
     func startNewGame() {
         self.state = engine.startNewGame(questionCount: 15)

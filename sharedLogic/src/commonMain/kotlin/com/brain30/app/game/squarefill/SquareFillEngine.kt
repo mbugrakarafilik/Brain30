@@ -16,6 +16,9 @@ data class CrosswordCell(
     val displayChar: Char?
         get() = preFilledChar ?: userChar
 
+    val displayText: String?
+        get() = displayChar?.toString()
+
     val isPreFilled: Boolean
         get() = preFilledChar != null
 
@@ -59,11 +62,18 @@ data class SquareFillState(
 ) {
     val isComplete: Boolean
         get() = completedWordIds.size == totalWords || grid.flatten().all { it.isCorrect }
+
+    fun getCell(row: Int, col: Int): CrosswordCell? =
+        grid.getOrNull(row)?.getOrNull(col)
+
+    fun isCellSelected(row: Int, col: Int): Boolean =
+        selectedRow == row && selectedCol == col
 }
 
 class SquareFillEngine(
-    private val random: Random = Random
+    private val random: Random
 ) {
+    constructor() : this(Random)
     var state: SquareFillState = SquareFillState()
         private set
 
@@ -121,6 +131,11 @@ class SquareFillEngine(
             updateActiveWordAndClue(row, col, preferHorizontal = preferHorizontal)
         }
         return state
+    }
+
+    fun inputLetterText(text: String): SquareFillState {
+        val ch = text.firstOrNull() ?: return state
+        return inputLetter(ch)
     }
 
     fun inputLetter(char: Char): SquareFillState {

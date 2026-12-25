@@ -29,6 +29,14 @@ class AppViewModel: ObservableObject {
             games.append(gameType.name)
             UserDefaults.standard.set(games, forKey: key)
         }
+        if games.count >= 4 {
+            let daysKey = "completed_days_\(seasonKey)"
+            var completedDays = UserDefaults.standard.array(forKey: daysKey) as? [Int] ?? []
+            if !completedDays.contains(dayNumber) {
+                completedDays.append(dayNumber)
+                UserDefaults.standard.set(completedDays, forKey: daysKey)
+            }
+        }
         refreshSeasonState()
     }
 
@@ -37,12 +45,20 @@ class AppViewModel: ObservableObject {
         let seasonKey = SeasonEngine.shared.getSeasonKey(year: today.year, monthNumber: today.monthNumber)
 
         let completedDaysArray = UserDefaults.standard.array(forKey: "completed_days_\(seasonKey)") as? [Int] ?? []
-        let completedDaysSet = Set(completedDaysArray.map { KotlinInt(value: Int32($0)) })
+        let completedDayStrings = completedDaysArray.map { String($0) }
 
-        self.seasonState = SeasonEngine.shared.generateSeasonState(
+        var gamesMap: [String: [String]] = [:]
+        for dayNum in 1...31 {
+            let key = "games_\(seasonKey)_day_\(dayNum)"
+            if let games = UserDefaults.standard.stringArray(forKey: key), !games.isEmpty {
+                gamesMap[String(dayNum)] = games
+            }
+        }
+
+        self.seasonState = SeasonEngine.shared.generateSeasonStateFromStrings(
             today: today,
-            completedDays: completedDaysSet,
-            completedDayGamesMap: [:]
+            completedDays: completedDayStrings,
+            completedGamesByDay: gamesMap
         )
     }
 }

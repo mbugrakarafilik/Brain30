@@ -35,7 +35,7 @@ struct OnboardingView: View {
                         .foregroundColor(.white)
                         .accentColor(.purple)
                         .onChange(of: nameInput) { _ in
-                            if errorMessage != null {
+                            if errorMessage != nil {
                                 errorMessage = nil
                             }
                         }
