@@ -5,17 +5,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.brain30.app.store.PlayRecord
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 data class PlayerProfile(
     val name: String = "",
     val slogan: String = "Zihin Şampiyonu 🧠",
-    val isOnboardingCompleted: Boolean = false,
-    /** Oyun kayıtlarından hesaplanır, ayrıca saklanmaz. */
-    val totalScore: Int = 0
+    val isOnboardingCompleted: Boolean = false
 )
 
 class PlayerProfileRepository(
@@ -55,24 +51,6 @@ class PlayerProfileRepository(
             prefs[KEY_SLOGAN] = if (trimmedSlogan.isEmpty()) "Zihin Şampiyonu 🧠" else trimmedSlogan
             if (trimmedName.isNotEmpty()) {
                 prefs[KEY_ONBOARDING_COMPLETED] = true
-            }
-        }
-    }
-
-    suspend fun loadRecords(): List<PlayRecord> =
-        dataStore.data.first().asMap().mapNotNull { (key, value) ->
-            if (key.name.startsWith(PlayRecord.PREFIX) && value is String) {
-                PlayRecord.decode(key.name, value)
-            } else null
-        }
-
-    /** Bitmiş bir oyunun kaydı bir daha değiştirilemez. */
-    suspend fun saveRecord(record: PlayRecord) {
-        val key = stringPreferencesKey(record.storageKey)
-        dataStore.edit { prefs ->
-            val existing = prefs[key]?.let { PlayRecord.decode(record.storageKey, it) }
-            if (existing?.isFinished != true) {
-                prefs[key] = record.encode()
             }
         }
     }

@@ -1,4 +1,4 @@
-package com.brain30.app.store
+package com.brain30.app.play
 
 import com.brain30.app.engine.GameType
 

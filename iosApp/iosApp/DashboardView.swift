@@ -2,9 +2,11 @@ import SwiftUI
 import SharedLogic
 
 struct DashboardView: View {
-    @ObservedObject var viewModel: AppViewModel
-    var onStartDayClick: ((DaySummary) -> Void)? = nil
-    var onProfileClick: (() -> Void)? = nil
+    let onOpenDay: (_ seasonKey: String, _ dayNumber: Int32) -> Void
+    let onOpenProfile: () -> Void
+
+    @StateObject private var holder = ViewModelHolder(IosDependencies.shared.dashboardViewModel())
+    @State private var state: DashboardUiState? = nil
 
     var body: some View {
         ZStack {
@@ -15,24 +17,24 @@ struct DashboardView: View {
                 // Header
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Merhaba, \(viewModel.playerName)! 👋")
+                        Text("Merhaba, \(state?.playerName ?? "")! 👋")
                             .font(.system(size: 24, weight: .bold))
                             .foregroundColor(.white)
 
-                        Text(viewModel.slogan)
+                        Text(state?.slogan ?? "")
                             .font(.system(size: 13, weight: .medium))
                             .foregroundColor(Color(red: 0.48, green: 0.30, blue: 1.0))
                     }
 
                     Spacer()
 
-                    Button(action: { onProfileClick?() }) {
+                    Button(action: { onOpenProfile() }) {
                         ZStack {
                             Circle()
                                 .fill(Color(red: 0.48, green: 0.30, blue: 1.0).opacity(0.3))
                                 .frame(width: 46, height: 46)
 
-                            Text(String(viewModel.playerName.prefix(1)).uppercased())
+                            Text(String((state?.playerName ?? "").prefix(1)).uppercased())
                                 .font(.system(size: 22, weight: .black))
                                 .foregroundColor(.white)
                         }
@@ -44,7 +46,7 @@ struct DashboardView: View {
 
                 ScrollView {
                     VStack(spacing: 16) {
-                        if let season = viewModel.seasonState {
+                        if let season = state?.season {
                             // Season Progress Card
                             SeasonProgressCardView(seasonState: season)
 
@@ -64,7 +66,7 @@ struct DashboardView: View {
                                     daySummary: day,
                                     isToday: day.dayNumber == season.currentDayNumber,
                                     onStartClick: {
-                                        onStartDayClick?(day)
+                                        onOpenDay(season.seasonKey, day.dayNumber)
                                     }
                                 )
                             }
@@ -72,6 +74,11 @@ struct DashboardView: View {
                     }
                     .padding(16)
                 }
+            }
+        }
+        .task {
+            for await newState in holder.viewModel.state {
+                state = newState
             }
         }
     }

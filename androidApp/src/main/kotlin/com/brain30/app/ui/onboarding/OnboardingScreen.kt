@@ -22,7 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,14 +31,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.brain30.app.presentation.OnboardingUiState
 
 @Composable
 fun OnboardingScreen(
-    initialName: String = "",
+    state: OnboardingUiState,
+    onNameEdited: () -> Unit,
     onStartClick: (String) -> Unit
 ) {
-    var nameInput by remember { mutableStateOf(initialName) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var nameInput by rememberSaveable { mutableStateOf("") }
 
     Box(
         modifier = Modifier
@@ -93,29 +94,23 @@ fun OnboardingScreen(
                     value = nameInput,
                     onValueChange = {
                         nameInput = it
-                        if (errorMessage != null) errorMessage = null
+                        if (state.showNameError) onNameEdited()
                     },
                     placeholder = { Text("Adını yaz...") },
                     singleLine = true,
-                    isError = errorMessage != null,
+                    isError = state.showNameError,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (nameInput.trim().isNotEmpty()) {
-                                onStartClick(nameInput.trim())
-                            } else {
-                                errorMessage = "Lütfen adını gir"
-                            }
-                        }
+                        onDone = { onStartClick(nameInput) }
                     )
                 )
 
-                if (errorMessage != null) {
+                if (state.showNameError) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = errorMessage!!,
+                        text = "Lütfen adını gir",
                         color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp
                     )
@@ -124,13 +119,7 @@ fun OnboardingScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Button(
-                    onClick = {
-                        if (nameInput.trim().isNotEmpty()) {
-                            onStartClick(nameInput.trim())
-                        } else {
-                            errorMessage = "Lütfen adını gir"
-                        }
-                    },
+                    onClick = { onStartClick(nameInput) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),

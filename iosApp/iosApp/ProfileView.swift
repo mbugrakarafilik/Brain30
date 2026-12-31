@@ -2,12 +2,13 @@ import SwiftUI
 import SharedLogic
 
 struct ProfileView: View {
-    @ObservedObject var viewModel: AppViewModel
     let onCloseClick: () -> Void
 
+    @StateObject private var holder = ViewModelHolder(IosDependencies.shared.profileViewModel())
+    @State private var state: ProfileUiState? = nil
+    @State private var isFormFilled: Bool = false
     @State private var nameInput: String = ""
     @State private var sloganInput: String = ""
-    @State private var showSavedMessage: Bool = false
 
     var body: some View {
         ZStack {
@@ -50,7 +51,7 @@ struct ProfileView: View {
                                 .fill(Color(red: 0.48, green: 0.30, blue: 1.0).opacity(0.3))
                                 .frame(width: 90, height: 90)
 
-                            Text(String((nameInput.isEmpty ? viewModel.playerName : nameInput).prefix(1)).uppercased())
+                            Text(String((nameInput.isEmpty ? (state?.playerName ?? "") : nameInput).prefix(1)).uppercased())
                                 .font(.system(size: 42, weight: .black))
                                 .foregroundColor(.white)
                         }
@@ -61,15 +62,15 @@ struct ProfileView: View {
                                 .font(.system(size: 22, weight: .bold))
                                 .foregroundColor(.white)
 
-                            Text(sloganInput.isEmpty ? viewModel.slogan : sloganInput)
+                            Text(sloganInput.isEmpty ? (state?.slogan ?? "") : sloganInput)
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundColor(Color(red: 0.48, green: 0.30, blue: 1.0))
                         }
 
                         // Stats Card
                         HStack(spacing: 20) {
-                            if let season = viewModel.seasonState {
-                                profileStatItem(label: "Toplam Skor", value: "⭐ \(viewModel.totalScore)")
+                            if let state = state, let season = state.season {
+                                profileStatItem(label: "Toplam Skor", value: "⭐ \(state.totalScore)")
                                 profileStatItem(label: "Tamamlanan", value: "📅 \(season.completedDaysCount)/\(season.totalDaysInMonth) Gün")
                                 profileStatItem(label: "Seri", value: "🔥 \(max(1, season.completedDaysCount)) Gün")
                             }
@@ -90,7 +91,7 @@ struct ProfileView: View {
                                     .font(.system(size: 13))
                                     .foregroundColor(.white.opacity(0.7))
 
-                                TextField("Adını gir...", text: $nameInput)
+                                TextField("Adını gir...", text: edited($nameInput))
                                     .padding()
                                     .background(Color.white.opacity(0.1))
                                     .cornerRadius(12)
@@ -102,17 +103,21 @@ struct ProfileView: View {
                                     .font(.system(size: 13))
                                     .foregroundColor(.white.opacity(0.7))
 
-                                TextField("Motto veya unvanını gir...", text: $sloganInput)
+                                TextField("Motto veya unvanını gir...", text: edited($sloganInput))
                                     .padding()
                                     .background(Color.white.opacity(0.1))
                                     .cornerRadius(12)
                                     .foregroundColor(.white)
                             }
 
-                            if showSavedMessage {
+                            if state?.formStatus == .saved {
                                 Text("✅ Profil güncellendi!")
                                     .font(.system(size: 13, weight: .bold))
                                     .foregroundColor(Color.green)
+                            } else if state?.formStatus == .nameMissing {
+                                Text("Lütfen adını gir")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundColor(.red)
                             }
 
                             Button(action: saveProfile) {
@@ -133,15 +138,33 @@ struct ProfileView: View {
                 }
             }
         }
-        .onAppear {
-            self.nameInput = viewModel.playerName
-            self.sloganInput = viewModel.slogan
+        .task {
+            for await newState in holder.viewModel.state {
+                state = newState
+                // Form yalnızca ilk yüklemede doldurulur; sonrası kullanıcının yazdığıdır.
+                if !isFormFilled && newState.season != nil {
+                    nameInput = newState.playerName
+                    sloganInput = newState.slogan
+                    isFormFilled = true
+                }
+            }
         }
     }
 
     private func saveProfile() {
-        viewModel.updateProfile(name: nameInput, slogan: sloganInput)
-        showSavedMessage = true
+        holder.viewModel.save(name: nameInput, slogan: sloganInput)
+    }
+
+    /// Yalnızca kullanıcı yazdığında çalışır; formu kodla doldurmak düzenleme sayılmaz.
+    private func edited(_ text: Binding<String>) -> Binding<String> {
+        Binding(
+            get: { text.wrappedValue },
+            set: { newValue in
+                guard newValue != text.wrappedValue else { return }
+                text.wrappedValue = newValue
+                holder.viewModel.onFormEdited()
+            }
+        )
     }
 
     private func profileStatItem(label: String, value: String) -> some View {

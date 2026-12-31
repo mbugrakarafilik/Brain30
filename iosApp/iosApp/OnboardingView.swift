@@ -1,9 +1,10 @@
 import SwiftUI
+import SharedLogic
 
 struct OnboardingView: View {
-    @ObservedObject var viewModel: AppViewModel
+    @StateObject private var holder = ViewModelHolder(IosDependencies.shared.onboardingViewModel())
     @State private var nameInput: String = ""
-    @State private var errorMessage: String? = nil
+    @State private var showNameError: Bool = false
 
     var body: some View {
         ZStack {
@@ -35,18 +36,18 @@ struct OnboardingView: View {
                         .foregroundColor(.white)
                         .accentColor(.purple)
                         .onChange(of: nameInput) { _ in
-                            if errorMessage != nil {
-                                errorMessage = nil
+                            if showNameError {
+                                holder.viewModel.onNameEdited()
                             }
                         }
 
-                    if let error = errorMessage {
-                        Text(error)
+                    if showNameError {
+                        Text("Lütfen adını gir")
                             .font(.system(size: 13))
                             .foregroundColor(.red)
                     }
 
-                    Button(action: submitName) {
+                    Button(action: { holder.viewModel.submit(name: nameInput) }) {
                         Text("Antrenmana Başla 🚀")
                             .font(.system(size: 18, weight: .bold))
                             .foregroundColor(.white)
@@ -63,14 +64,10 @@ struct OnboardingView: View {
             }
             .padding(24)
         }
-    }
-
-    private func submitName() {
-        let trimmed = nameInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            viewModel.savePlayerName(trimmed)
-        } else {
-            errorMessage = "Lütfen adını gir"
+        .task {
+            for await state in holder.viewModel.state {
+                showNameError = state.showNameError
+            }
         }
     }
 }

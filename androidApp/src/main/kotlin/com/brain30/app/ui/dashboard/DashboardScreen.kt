@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.sp
 import com.brain30.app.engine.DayStatus
 import com.brain30.app.engine.DaySummary
 import com.brain30.app.engine.SeasonState
-import com.brain30.app.profile.PlayerProfile
 
 @Composable
 fun DashboardScreen(
-    profile: PlayerProfile,
+    playerName: String,
+    slogan: String,
     seasonState: SeasonState,
     onStartDayClick: (DaySummary) -> Unit = {},
     onProfileClick: () -> Unit = {}
@@ -68,13 +68,13 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Merhaba, ${profile.name}! 👋",
+                            text = "Merhaba, $playerName! 👋",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = profile.slogan,
+                            text = slogan,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.primary
@@ -90,7 +90,7 @@ fun DashboardScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = profile.name.take(1).uppercase(),
+                            text = playerName.take(1).uppercase(),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onPrimaryContainer

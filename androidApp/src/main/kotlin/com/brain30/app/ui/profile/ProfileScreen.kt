@@ -27,7 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,18 +38,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.brain30.app.engine.SeasonState
-import com.brain30.app.profile.PlayerProfile
+import com.brain30.app.presentation.ProfileFormStatus
+import com.brain30.app.presentation.ProfileUiState
 
 @Composable
 fun ProfileScreen(
-    profile: PlayerProfile,
+    state: ProfileUiState,
     seasonState: SeasonState,
+    onFormEdited: () -> Unit,
     onSaveProfile: (name: String, slogan: String) -> Unit,
     onCloseClick: () -> Unit
 ) {
-    var nameInput by remember { mutableStateOf(profile.name) }
-    var sloganInput by remember { mutableStateOf(profile.slogan) }
-    var showSavedMessage by remember { mutableStateOf(false) }
+    var nameInput by rememberSaveable { mutableStateOf(state.playerName) }
+    var sloganInput by rememberSaveable { mutableStateOf(state.slogan) }
 
     Column(
         modifier = Modifier
@@ -101,7 +102,7 @@ fun ProfileScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = (if (nameInput.isNotBlank()) nameInput else profile.name).take(1).uppercase(),
+                    text = (if (nameInput.isNotBlank()) nameInput else state.playerName).take(1).uppercase(),
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -118,7 +119,7 @@ fun ProfileScreen(
             )
 
             Text(
-                text = if (sloganInput.isNotBlank()) sloganInput else profile.slogan,
+                text = if (sloganInput.isNotBlank()) sloganInput else state.slogan,
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold
@@ -142,7 +143,7 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ProfileStatItem(label = "Toplam Skor", value = "⭐ ${profile.totalScore}")
+                    ProfileStatItem(label = "Toplam Skor", value = "⭐ ${state.totalScore}")
                     ProfileStatItem(label = "Tamamlanan", value = "📅 ${seasonState.completedDaysCount}/${seasonState.totalDaysInMonth} Gün")
                     ProfileStatItem(label = "Seri", value = "🔥 ${maxOf(1, seasonState.completedDaysCount)} Gün")
                 }
@@ -179,7 +180,10 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     OutlinedTextField(
                         value = nameInput,
-                        onValueChange = { nameInput = it },
+                        onValueChange = {
+                            nameInput = it
+                            onFormEdited()
+                        },
                         placeholder = { Text("Adını gir...") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
@@ -197,25 +201,26 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     OutlinedTextField(
                         value = sloganInput,
-                        onValueChange = { sloganInput = it },
+                        onValueChange = {
+                            sloganInput = it
+                            onFormEdited()
+                        },
                         placeholder = { Text("Motto veya unvanını gir...") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(
-                            onDone = {
-                                onSaveProfile(nameInput, sloganInput)
-                                showSavedMessage = true
-                            }
+                            onDone = { onSaveProfile(nameInput, sloganInput) }
                         )
                     )
 
-                    if (showSavedMessage) {
+                    if (state.formStatus != ProfileFormStatus.EDITING) {
+                        val isSaved = state.formStatus == ProfileFormStatus.SAVED
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "✅ Profil güncellendi!",
-                            color = Color(0xFF81C784),
+                            text = if (isSaved) "✅ Profil güncellendi!" else "Lütfen adını gir",
+                            color = if (isSaved) Color(0xFF81C784) else MaterialTheme.colorScheme.error,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -224,10 +229,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
-                        onClick = {
-                            onSaveProfile(nameInput, sloganInput)
-                            showSavedMessage = true
-                        },
+                        onClick = { onSaveProfile(nameInput, sloganInput) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),

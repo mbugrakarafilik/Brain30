@@ -48,10 +48,11 @@ android {
 
 dependencies {
     implementation(project(":sharedLogic"))
-    implementation(project(":sharedUI"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodelCompose)
     implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.koin.androidx.compose)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
