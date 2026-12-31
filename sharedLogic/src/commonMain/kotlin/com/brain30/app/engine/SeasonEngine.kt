@@ -24,21 +24,23 @@ enum class GameType(
 
 data class DayGame(
     val gameType: GameType,
-    val isCompleted: Boolean = false
+    val isCompleted: Boolean = false,
+    val score: Int = 0
 )
 
 data class DaySummary(
     val dayNumber: Int,
     val dateFormatted: String,
     val status: DayStatus,
-    val games: List<DayGame>
+    val games: List<DayGame>,
+    val score: Int = 0
 )
 
 data class SeasonState(
     val seasonName: String,         // e.g. "Ocak Sezonu" / "Şubat Sezonu"
     val seasonKey: String,          // e.g. "2025-01"
     val currentDayNumber: Int,      // e.g. 15 (if today is 15th)
-    val totalDaysInMonth: Int,      // e.g. 30 (or 31/28 depending on month, standard max 30)
+    val totalDaysInMonth: Int,      // e.g. 30 (28-31 depending on month)
     val completedDaysCount: Int,    // e.g. 5
     val days: List<DaySummary>
 )
@@ -64,8 +66,7 @@ object SeasonEngine {
 
     fun generateSeasonState(
         today: LocalDate = getCurrentToday(),
-        completedDays: Set<Int> = emptySet(),
-        completedDayGamesMap: Map<Int, Set<GameType>> = emptyMap()
+        gameScores: Map<Int, Map<GameType, Int>> = emptyMap()
     ): SeasonState {
         val year = today.year
         val monthNumber = today.monthNumber
@@ -73,21 +74,23 @@ object SeasonEngine {
         val seasonKey = getSeasonKey(year, monthNumber)
         val currentDayNumber = today.dayOfMonth
 
-        val totalDaysInMonth = minOf(30, getDaysInMonth(year, monthNumber))
+        val totalDaysInMonth = getDaysInMonth(year, monthNumber)
 
         val daysList = (1..totalDaysInMonth).map { dayNum ->
-            val isCompleted = completedDays.contains(dayNum)
+            // Gün, 4 oyunun da puanı varsa tamamlanmış sayılır.
+            val scores = gameScores[dayNum].orEmpty()
+            val isCompleted = GameType.entries.all { it in scores }
             val status = when {
                 isCompleted -> DayStatus.COMPLETED
                 dayNum <= currentDayNumber -> DayStatus.AVAILABLE
                 else -> DayStatus.LOCKED
             }
 
-            val completedGames = completedDayGamesMap[dayNum] ?: emptySet()
             val dayGames = GameType.entries.map { type ->
                 DayGame(
                     gameType = type,
-                    isCompleted = isCompleted || completedGames.contains(type)
+                    isCompleted = type in scores,
+                    score = scores[type] ?: 0
                 )
             }
 
@@ -99,7 +102,8 @@ object SeasonEngine {
                 dayNumber = dayNum,
                 dateFormatted = dateFormatted,
                 status = status,
-                games = dayGames
+                games = dayGames,
+                score = scores.values.sum()
             )
         }
 
@@ -112,28 +116,6 @@ object SeasonEngine {
             totalDaysInMonth = totalDaysInMonth,
             completedDaysCount = completedCount,
             days = daysList
-        )
-    }
-
-    fun generateSeasonStateFromStrings(
-        today: LocalDate,
-        completedDays: List<String>,
-        completedGamesByDay: Map<String, List<String>>
-    ): SeasonState {
-        val completedDaysSet = completedDays.mapNotNull { it.toIntOrNull() }.toSet()
-        val gamesMap = completedGamesByDay.entries
-            .mapNotNull { (dayStr, names) ->
-                val day = dayStr.toIntOrNull() ?: return@mapNotNull null
-                val types = names.mapNotNull { name ->
-                    GameType.entries.firstOrNull { it.name == name }
-                }.toSet()
-                day to types
-            }
-            .toMap()
-        return generateSeasonState(
-            today = today,
-            completedDays = completedDaysSet,
-            completedDayGamesMap = gamesMap
         )
     }
 

@@ -4,6 +4,7 @@ import SharedLogic
 struct DashboardView: View {
     @ObservedObject var viewModel: AppViewModel
     var onStartDayClick: ((DaySummary) -> Void)? = nil
+    var onProfileClick: (() -> Void)? = nil
 
     var body: some View {
         ZStack {
@@ -18,21 +19,23 @@ struct DashboardView: View {
                             .font(.system(size: 24, weight: .bold))
                             .foregroundColor(.white)
 
-                        Text("Bugünkü zihin antrenmanın hazır")
-                            .font(.system(size: 14))
-                            .foregroundColor(.white.opacity(0.7))
+                        Text(viewModel.slogan)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(Color(red: 0.48, green: 0.30, blue: 1.0))
                     }
 
                     Spacer()
 
-                    ZStack {
-                        Circle()
-                            .fill(Color(red: 0.48, green: 0.30, blue: 1.0).opacity(0.3))
-                            .frame(width: 44, height: 44)
+                    Button(action: { onProfileClick?() }) {
+                        ZStack {
+                            Circle()
+                                .fill(Color(red: 0.48, green: 0.30, blue: 1.0).opacity(0.3))
+                                .frame(width: 46, height: 46)
 
-                        Text(String(viewModel.playerName.prefix(1)).uppercased())
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundColor(.white)
+                            Text(String(viewModel.playerName.prefix(1)).uppercased())
+                                .font(.system(size: 22, weight: .black))
+                                .foregroundColor(.white)
+                        }
                     }
                 }
                 .padding(.horizontal, 20)
@@ -55,7 +58,7 @@ struct DashboardView: View {
                             .padding(.horizontal, 4)
                             .padding(.top, 8)
 
-                            // 30 Days List
+                            // Ayın günleri
                             ForEach(season.days, id: \.dayNumber) { day in
                                 DayCardView(
                                     daySummary: day,
@@ -181,7 +184,7 @@ struct DayCardView: View {
             // Action Status
             switch daySummary.status {
             case .completed:
-                Text("✅ Gün Tamamlandı!")
+                Text("✅ Gün Tamamlandı! ⭐ \(daySummary.score) Puan")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(Color(red: 0.51, green: 0.78, blue: 0.52))
 

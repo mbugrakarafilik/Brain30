@@ -4,7 +4,13 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 
-fun createAndroidDataStore(context: Context): DataStore<Preferences> =
-    createDataStore(
-        producePath = { context.filesDir.resolve("brain30_prefs.preferences_pb").absolutePath }
-    )
+private var instance: DataStore<Preferences>? = null
+
+/** Aynı dosya için ikinci bir DataStore açmak çökmeye yol açar; bu yüzden süreç boyunca tektir. */
+@Synchronized
+fun createAndroidDataStore(context: Context): DataStore<Preferences> {
+    val filesDir = context.applicationContext.filesDir
+    return instance ?: createDataStore(
+        producePath = { filesDir.resolve("brain30_prefs.preferences_pb").absolutePath }
+    ).also { instance = it }
+}

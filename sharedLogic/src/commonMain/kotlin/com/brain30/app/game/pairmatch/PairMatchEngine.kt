@@ -1,6 +1,7 @@
 package com.brain30.app.game.pairmatch
 
-import kotlin.random.Random
+import com.brain30.app.engine.GameAction
+import com.brain30.app.engine.GameEngine
 
 data class CardItem(
     val id: Int,
@@ -32,38 +33,17 @@ data class PairMatchState(
         get() = matchedPairsCount == totalPairs
 }
 
-class PairMatchEngine(
-    private val random: Random
-) {
-    constructor() : this(Random)
+class PairMatchEngine : GameEngine {
     var state: PairMatchState = PairMatchState()
         private set
 
-    private val EMOJI_PAIRS = listOf(
-        "🧠", "💡", "🧩", "🚀",
-        "🎯", "🏆", "⭐", "🔮"
-    )
-
-    fun startNewGame(): PairMatchState {
-        val pairsCount = 8
-        val selectedEmojis = EMOJI_PAIRS.take(pairsCount)
-
-        val cardList = mutableListOf<CardItem>()
-        var idCounter = 1
-
-        selectedEmojis.forEachIndexed { pairIndex, emoji ->
-            cardList.add(CardItem(id = idCounter++, pairId = pairIndex, emoji = emoji))
-            cardList.add(CardItem(id = idCounter++, pairId = pairIndex, emoji = emoji))
-        }
-
-        val shuffledCards = cardList.shuffled(random)
-
+    fun startNewGame(cards: List<CardItem>): PairMatchState {
         state = PairMatchState(
-            cards = shuffledCards,
+            cards = cards,
             firstFlippedCardId = null,
             secondFlippedCardId = null,
             matchedPairsCount = 0,
-            totalPairs = pairsCount,
+            totalPairs = cards.size / 2,
             movesCount = 0,
             score = 0,
             timeElapsedSeconds = 0,
@@ -149,10 +129,24 @@ class PairMatchEngine(
         return state
     }
 
-    fun onTickSecond(): PairMatchState {
-        if (state.status == PairMatchStatus.PLAYING) {
-            state = state.copy(timeElapsedSeconds = state.timeElapsedSeconds + 1)
+    override val isFinished: Boolean
+        get() = state.status == PairMatchStatus.FINISHED
+
+    override val currentScore: Int
+        get() = state.score
+
+    override fun updateElapsed(seconds: Int) {
+        if (state.status == PairMatchStatus.PLAYING && seconds > state.timeElapsedSeconds) {
+            state = state.copy(timeElapsedSeconds = seconds)
         }
-        return state
+    }
+
+    override fun perform(action: GameAction): Boolean {
+        val before = state
+        when (action) {
+            is GameAction.FlipCard -> onCardClick(action.cardId)
+            else -> Unit
+        }
+        return state !== before
     }
 }

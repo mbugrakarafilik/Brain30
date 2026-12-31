@@ -25,7 +25,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,19 +33,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brain30.app.game.wordrush.LetterTile
 import com.brain30.app.game.wordrush.WordRushState
 import com.brain30.app.game.wordrush.WordRushStatus
 
 @Composable
 fun WordRushScreen(
-    viewModel: WordRushViewModel,
-    onGameFinished: (score: Int, correctWords: Int) -> Unit = { _, _ -> },
-    onBackClick: () -> Unit = {}
+    state: WordRushState,
+    onLetterSelect: (LetterTile) -> Unit,
+    onLetterRemove: (LetterTile) -> Unit,
+    onShuffle: () -> Unit,
+    onClear: () -> Unit,
+    onContinueClick: () -> Unit,
+    onBackClick: () -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -56,18 +56,16 @@ fun WordRushScreen(
             WordRushStatus.FINISHED -> {
                 WordRushResultContent(
                     state = state,
-                    onContinueClick = {
-                        onGameFinished(state.score, state.correctWordsCount)
-                    }
+                    onContinueClick = onContinueClick
                 )
             }
             else -> {
                 WordRushPlayingContent(
                     state = state,
-                    onLetterSelect = { tile -> viewModel.selectAvailableLetter(tile) },
-                    onLetterRemove = { tile -> viewModel.removeSelectedLetter(tile) },
-                    onShuffle = { viewModel.shuffleAvailableLetters() },
-                    onClear = { viewModel.clearSelectedLetters() },
+                    onLetterSelect = onLetterSelect,
+                    onLetterRemove = onLetterRemove,
+                    onShuffle = onShuffle,
+                    onClear = onClear,
                     onBackClick = onBackClick
                 )
             }

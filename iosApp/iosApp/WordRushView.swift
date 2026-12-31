@@ -2,92 +2,32 @@ import SwiftUI
 import SharedLogic
 
 struct WordRushView: View {
-    let dayNumber: Int
-    let onGameFinished: (Int32, Int32) -> Void
+    let state: WordRushState
+    let onLetterSelect: (LetterTile) -> Void
+    let onLetterRemove: (LetterTile) -> Void
+    let onShuffle: () -> Void
+    let onClear: () -> Void
+    let onContinue: () -> Void
     let onBackClick: () -> Void
-
-    @StateObject private var engineWrapper = WordRushEngineWrapper()
 
     var body: some View {
         ZStack {
             Color(red: 0.07, green: 0.08, blue: 0.13)
                 .ignoresSafeArea()
 
-            if engineWrapper.state.status == .finished {
-                WordRushResultView(
-                    state: engineWrapper.state,
-                    onContinue: {
-                        onGameFinished(engineWrapper.state.score, engineWrapper.state.correctWordsCount)
-                    }
-                )
+            if state.status == .finished {
+                WordRushResultView(state: state, onContinue: onContinue)
             } else {
                 WordRushPlayingView(
-                    state: engineWrapper.state,
-                    onLetterSelect: { tile in
-                        engineWrapper.selectAvailableLetter(tile: tile)
-                    },
-                    onLetterRemove: { tile in
-                        engineWrapper.removeSelectedLetter(tile: tile)
-                    },
-                    onShuffle: {
-                        engineWrapper.shuffleAvailableLetters()
-                    },
-                    onClear: {
-                        engineWrapper.clearSelectedLetters()
-                    },
+                    state: state,
+                    onLetterSelect: onLetterSelect,
+                    onLetterRemove: onLetterRemove,
+                    onShuffle: onShuffle,
+                    onClear: onClear,
                     onBackClick: onBackClick
                 )
             }
         }
-        .onAppear {
-            engineWrapper.startNewGame()
-        }
-    }
-}
-
-class WordRushEngineWrapper: ObservableObject {
-    private let engine = WordRushEngine()
-    private var timer: Timer? = nil
-
-    @Published var state: WordRushState
-
-    init() {
-        self.state = engine.state
-    }
-
-    func startNewGame() {
-        self.state = engine.startNewGame(count: 5)
-        startTimer()
-    }
-
-    private func startTimer() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            if self.state.status == .playing {
-                self.state = self.engine.onTickSecond()
-            }
-        }
-    }
-
-    func selectAvailableLetter(tile: LetterTile) {
-        self.state = engine.selectAvailableLetter(tile: tile)
-    }
-
-    func removeSelectedLetter(tile: LetterTile) {
-        self.state = engine.removeSelectedLetter(tile: tile)
-    }
-
-    func shuffleAvailableLetters() {
-        self.state = engine.shuffleAvailableLetters()
-    }
-
-    func clearSelectedLetters() {
-        self.state = engine.clearSelectedLetters()
-    }
-
-    deinit {
-        timer?.invalidate()
     }
 }
 

@@ -1,5 +1,7 @@
 package com.brain30.app.game.wordrush
 
+import com.brain30.app.engine.GameAction
+import com.brain30.app.engine.GameEngine
 import kotlin.random.Random
 
 data class WordRushItem(
@@ -44,31 +46,12 @@ data class WordRushState(
 
 class WordRushEngine(
     private val random: Random
-) {
+) : GameEngine {
     constructor() : this(Random)
     var state: WordRushState = WordRushState()
         private set
 
-    fun startNewGame(count: Int = 5): WordRushState {
-        val wordBank = getWordBank().shuffled(random).take(count)
-        val items = wordBank.mapIndexed { index, pair ->
-            val word = pair.first.uppercase()
-            val category = pair.second
-            var scrambled = word.toList().shuffled(random)
-            // Ensure scrambled is not identical to target word if length > 2
-            var attempts = 0
-            while (scrambled.joinToString("") == word && word.length > 2 && attempts < 10) {
-                scrambled = word.toList().shuffled(random)
-                attempts++
-            }
-            WordRushItem(
-                id = index + 1,
-                targetWord = word,
-                hintCategory = category,
-                scrambledLetters = scrambled
-            )
-        }
-
+    fun startNewGame(items: List<WordRushItem>): WordRushState {
         val firstItem = items.firstOrNull()
         val initialAvailable = firstItem?.scrambledLetters?.mapIndexed { idx, char ->
             LetterTile(id = idx, char = char)
@@ -81,7 +64,7 @@ class WordRushEngine(
             selectedLetters = emptyList(),
             score = 0,
             correctWordsCount = 0,
-            totalWords = count,
+            totalWords = items.size,
             timeElapsedSeconds = 0,
             status = WordRushStatus.PLAYING,
             isWrongAttempt = false
@@ -175,27 +158,28 @@ class WordRushEngine(
         }
     }
 
-    fun onTickSecond(): WordRushState {
-        if (state.status == WordRushStatus.PLAYING) {
-            state = state.copy(timeElapsedSeconds = state.timeElapsedSeconds + 1)
+    override val isFinished: Boolean
+        get() = state.status == WordRushStatus.FINISHED
+
+    override val currentScore: Int
+        get() = state.score
+
+    override fun updateElapsed(seconds: Int) {
+        if (state.status == WordRushStatus.PLAYING && seconds > state.timeElapsedSeconds) {
+            state = state.copy(timeElapsedSeconds = seconds)
         }
-        return state
     }
 
-    private fun getWordBank(): List<Pair<String, String>> {
-        return listOf(
-            Pair("KALEM", "Yazı Aracı"),
-            Pair("LİMON", "Sarı Meyve"),
-            Pair("GÜNEŞ", "Işık Kaynağı"),
-            Pair("KİTAP", "Basılı Eser"),
-            Pair("DENİZ", "Mavi Sular"),
-            Pair("ORMAN", "Ağaçlık Alan"),
-            Pair("RÜZGAR", "Doğal Esinti"),
-            Pair("BULUT", "Gökyüzü Büyüsü"),
-            Pair("YILDIZ", "Gece Işığı"),
-            Pair("KAPLAN", "Yırtıcı Hayvan"),
-            Pair("KAHVE", "Sıcak İçecek"),
-            Pair("BAHÇE", "Yeşil Alan")
-        )
+    override fun perform(action: GameAction): Boolean {
+        val before = state
+        when (action) {
+            is GameAction.PickTile ->
+                state.availableLetters.firstOrNull { it.id == action.tileId }?.let { selectAvailableLetter(it) }
+            is GameAction.ReturnTile ->
+                state.selectedLetters.firstOrNull { it.id == action.tileId }?.let { removeSelectedLetter(it) }
+            GameAction.ClearTiles -> clearSelectedLetters()
+            else -> Unit
+        }
+        return state !== before
     }
 }

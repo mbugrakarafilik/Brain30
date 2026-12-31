@@ -5,14 +5,17 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
-import com.brain30.app.engine.GameType
+import com.brain30.app.store.PlayRecord
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 data class PlayerProfile(
     val name: String = "",
-    val isOnboardingCompleted: Boolean = false
+    val slogan: String = "Zihin Şampiyonu 🧠",
+    val isOnboardingCompleted: Boolean = false,
+    /** Oyun kayıtlarından hesaplanır, ayrıca saklanmaz. */
+    val totalScore: Int = 0
 )
 
 class PlayerProfileRepository(
@@ -20,14 +23,18 @@ class PlayerProfileRepository(
 ) {
     companion object {
         private val KEY_PLAYER_NAME = stringPreferencesKey("player_name")
+        private val KEY_SLOGAN = stringPreferencesKey("player_slogan")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val playerProfileFlow: Flow<PlayerProfile> = dataStore.data.map { prefs ->
         val name = prefs[KEY_PLAYER_NAME] ?: ""
+        val slogan = prefs[KEY_SLOGAN] ?: "Zihin Şampiyonu 🧠"
         val completed = prefs[KEY_ONBOARDING_COMPLETED] ?: name.isNotBlank()
+
         PlayerProfile(
             name = name,
+            slogan = slogan,
             isOnboardingCompleted = completed
         )
     }
@@ -40,46 +47,33 @@ class PlayerProfileRepository(
         }
     }
 
-    suspend fun markDayCompleted(seasonKey: String, dayNumber: Int) {
-        val key = stringSetPreferencesKey("completed_days_$seasonKey")
+    suspend fun updateProfile(name: String, slogan: String) {
+        val trimmedName = name.trim()
+        val trimmedSlogan = slogan.trim()
         dataStore.edit { prefs ->
-            val currentSet = prefs[key] ?: emptySet()
-            prefs[key] = currentSet + dayNumber.toString()
-        }
-    }
-
-    fun getCompletedDaysFlow(seasonKey: String): Flow<Set<Int>> {
-        val key = stringSetPreferencesKey("completed_days_$seasonKey")
-        return dataStore.data.map { prefs ->
-            val set = prefs[key] ?: emptySet()
-            set.mapNotNull { it.toIntOrNull() }.toSet()
-        }
-    }
-
-    suspend fun markGameCompleted(seasonKey: String, dayNumber: Int, gameType: GameType) {
-        val key = stringSetPreferencesKey("games_${seasonKey}_day_$dayNumber")
-        dataStore.edit { prefs ->
-            val currentSet = prefs[key] ?: emptySet()
-            prefs[key] = currentSet + gameType.name
-        }
-    }
-
-    fun getCompletedGamesMapFlow(seasonKey: String): Flow<Map<Int, Set<GameType>>> {
-        return dataStore.data.map { prefs ->
-            val result = mutableMapOf<Int, Set<GameType>>()
-            for (dayNum in 1..31) {
-                val key = stringSetPreferencesKey("games_${seasonKey}_day_$dayNum")
-                val set = prefs[key] ?: emptySet()
-                if (set.isNotEmpty()) {
-                    val gameTypes = set.mapNotNull { name ->
-                        runCatching { GameType.valueOf(name) }.getOrNull()
-                    }.toSet()
-                    if (gameTypes.isNotEmpty()) {
-                        result[dayNum] = gameTypes
-                    }
-                }
+            prefs[KEY_PLAYER_NAME] = trimmedName
+            prefs[KEY_SLOGAN] = if (trimmedSlogan.isEmpty()) "Zihin Şampiyonu 🧠" else trimmedSlogan
+            if (trimmedName.isNotEmpty()) {
+                prefs[KEY_ONBOARDING_COMPLETED] = true
             }
-            result
+        }
+    }
+
+    suspend fun loadRecords(): List<PlayRecord> =
+        dataStore.data.first().asMap().mapNotNull { (key, value) ->
+            if (key.name.startsWith(PlayRecord.PREFIX) && value is String) {
+                PlayRecord.decode(key.name, value)
+            } else null
+        }
+
+    /** Bitmiş bir oyunun kaydı bir daha değiştirilemez. */
+    suspend fun saveRecord(record: PlayRecord) {
+        val key = stringPreferencesKey(record.storageKey)
+        dataStore.edit { prefs ->
+            val existing = prefs[key]?.let { PlayRecord.decode(record.storageKey, it) }
+            if (existing?.isFinished != true) {
+                prefs[key] = record.encode()
+            }
         }
     }
 }

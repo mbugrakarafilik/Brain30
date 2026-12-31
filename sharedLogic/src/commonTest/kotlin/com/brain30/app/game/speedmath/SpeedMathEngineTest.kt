@@ -1,5 +1,6 @@
 package com.brain30.app.game.speedmath
 
+import com.brain30.app.content.GeneratedContentProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -8,10 +9,11 @@ import kotlin.test.assertTrue
 
 class SpeedMathEngineTest {
 
+    private val content = GeneratedContentProvider().getContent("2026-12", 31)
+
     @Test
     fun testQuestionsGeneration() {
-        val engine = SpeedMathEngine()
-        val questions = engine.generateQuestions(15)
+        val questions = content.mathQuestions
 
         assertEquals(15, questions.size)
         for (q in questions) {
@@ -33,7 +35,7 @@ class SpeedMathEngineTest {
     @Test
     fun testGameFlowAndScoring() {
         val engine = SpeedMathEngine()
-        val state = engine.startNewGame(15)
+        val state = engine.startNewGame(content.mathQuestions)
 
         assertEquals(SpeedMathStatus.PLAYING, state.status)
         assertEquals(0, state.currentQuestionIndex)
@@ -63,7 +65,7 @@ class SpeedMathEngineTest {
     @Test
     fun testGameCompletion() {
         val engine = SpeedMathEngine()
-        engine.startNewGame(3) // 3 questions test
+        engine.startNewGame(content.mathQuestions.take(3)) // 3 questions test
 
         for (i in 1..3) {
             val q = engine.state.currentQuestion

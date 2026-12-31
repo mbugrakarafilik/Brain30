@@ -1,6 +1,7 @@
 package com.brain30.app.ui.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,8 @@ import com.brain30.app.profile.PlayerProfile
 fun DashboardScreen(
     profile: PlayerProfile,
     seasonState: SeasonState,
-    onStartDayClick: (DaySummary) -> Unit = {}
+    onStartDayClick: (DaySummary) -> Unit = {},
+    onProfileClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -72,23 +74,25 @@ fun DashboardScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Bugünkü zihin antrenmanın hazır",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            text = profile.slogan,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
 
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(46.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .clickable { onProfileClick() },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = profile.name.take(1).uppercase(),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -117,7 +121,7 @@ fun DashboardScreen(
                 )
             }
 
-            // 30 Days Items
+            // Ayın günleri
             items(seasonState.days, key = { it.dayNumber }) { daySummary ->
                 DayCard(
                     daySummary = daySummary,
@@ -276,7 +280,7 @@ fun DayCard(
                 DayStatus.COMPLETED -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "✅ Gün Tamamlandı!",
+                            text = "✅ Gün Tamamlandı! ⭐ ${daySummary.score} Puan",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF81C784)

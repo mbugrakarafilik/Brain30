@@ -1,5 +1,6 @@
 package com.brain30.app.game.wordrush
 
+import com.brain30.app.content.GeneratedContentProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -8,10 +9,12 @@ import kotlin.test.assertTrue
 
 class WordRushEngineTest {
 
+    private val content = GeneratedContentProvider().getContent("2026-12", 31)
+
     @Test
     fun testStartNewGame() {
         val engine = WordRushEngine()
-        val state = engine.startNewGame(5)
+        val state = engine.startNewGame(content.rushWords)
 
         assertEquals(WordRushStatus.PLAYING, state.status)
         assertEquals(5, state.words.size)
@@ -23,7 +26,7 @@ class WordRushEngineTest {
     @Test
     fun testSelectingAndRemovingLetterTiles() {
         val engine = WordRushEngine()
-        engine.startNewGame(5)
+        engine.startNewGame(content.rushWords)
 
         val firstAvailableTile = engine.state.availableLetters.first()
         engine.selectAvailableLetter(firstAvailableTile)
@@ -41,7 +44,7 @@ class WordRushEngineTest {
     @Test
     fun testWordCompletionAndGameFinish() {
         val engine = WordRushEngine()
-        engine.startNewGame(3)
+        engine.startNewGame(content.rushWords.take(3))
 
         for (i in 0 until 3) {
             val item = engine.state.currentItem!!

@@ -2,88 +2,30 @@ import SwiftUI
 import SharedLogic
 
 struct SquareFillView: View {
-    let dayNumber: Int
-    let onGameFinished: (Int32, Int32) -> Void
+    let state: SquareFillState
+    let onCellClick: (Int, Int) -> Void
+    let onKeyPress: (Character) -> Void
+    let onDeletePress: () -> Void
+    let onContinue: () -> Void
     let onBackClick: () -> Void
-
-    @StateObject private var engineWrapper = SquareFillEngineWrapper()
 
     var body: some View {
         ZStack {
             Color(red: 0.07, green: 0.08, blue: 0.13)
                 .ignoresSafeArea()
 
-            if engineWrapper.state.status == .finished {
-                SquareFillResultView(
-                    state: engineWrapper.state,
-                    onContinue: {
-                        onGameFinished(engineWrapper.state.score, engineWrapper.state.totalWords)
-                    }
-                )
+            if state.status == .finished {
+                SquareFillResultView(state: state, onContinue: onContinue)
             } else {
                 SquareFillPlayingView(
-                    state: engineWrapper.state,
-                    onCellClick: { r, c in
-                        engineWrapper.selectCell(row: r, col: c)
-                    },
-                    onKeyPress: { char in
-                        engineWrapper.inputLetter(char: char)
-                    },
-                    onDeletePress: {
-                        engineWrapper.deleteLetter()
-                    },
+                    state: state,
+                    onCellClick: onCellClick,
+                    onKeyPress: onKeyPress,
+                    onDeletePress: onDeletePress,
                     onBackClick: onBackClick
                 )
             }
         }
-        .onAppear {
-            engineWrapper.startNewGame()
-        }
-    }
-}
-
-class SquareFillEngineWrapper: ObservableObject {
-    private let engine = SquareFillEngine()
-    private var timer: Timer? = nil
-
-    @Published var state: SquareFillState
-
-    init() {
-        self.state = engine.state
-    }
-
-    func startNewGame() {
-        self.state = engine.startNewGame()
-        startTimer()
-    }
-
-    private func startTimer() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            if self.state.status == .playing {
-                self.state = self.engine.onTickSecond()
-            }
-        }
-    }
-
-    func selectCell(row: Int, col: Int) {
-        self.state = engine.selectCell(row: Int32(row), col: Int32(col))
-    }
-
-    func inputLetter(char: Character) {
-        self.state = engine.inputLetterText(text: String(char))
-        if self.state.status == .finished {
-            timer?.invalidate()
-        }
-    }
-
-    func deleteLetter() {
-        self.state = engine.deleteLetter()
-    }
-
-    deinit {
-        timer?.invalidate()
     }
 }
 

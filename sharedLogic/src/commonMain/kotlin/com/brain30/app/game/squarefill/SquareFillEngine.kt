@@ -1,6 +1,7 @@
 package com.brain30.app.game.squarefill
 
-import kotlin.random.Random
+import com.brain30.app.engine.GameAction
+import com.brain30.app.engine.GameEngine
 
 data class CrosswordCell(
     val row: Int,
@@ -70,15 +71,11 @@ data class SquareFillState(
         selectedRow == row && selectedCol == col
 }
 
-class SquareFillEngine(
-    private val random: Random
-) {
-    constructor() : this(Random)
+class SquareFillEngine : GameEngine {
     var state: SquareFillState = SquareFillState()
         private set
 
-    fun startNewGame(): SquareFillState {
-        val puzzlePreset = getRandomPuzzlePreset()
+    fun startNewGame(puzzlePreset: List<WordPlacement>): SquareFillState {
         val grid = buildGridFromPreset(puzzlePreset)
 
         var firstEditableR: Int? = null
@@ -131,11 +128,6 @@ class SquareFillEngine(
             updateActiveWordAndClue(row, col, preferHorizontal = preferHorizontal)
         }
         return state
-    }
-
-    fun inputLetterText(text: String): SquareFillState {
-        val ch = text.firstOrNull() ?: return state
-        return inputLetter(ch)
     }
 
     fun inputLetter(char: Char): SquareFillState {
@@ -220,11 +212,27 @@ class SquareFillEngine(
         return state
     }
 
-    fun onTickSecond(): SquareFillState {
-        if (state.status == SquareFillStatus.PLAYING) {
-            state = state.copy(timeElapsedSeconds = state.timeElapsedSeconds + 1)
+    override val isFinished: Boolean
+        get() = state.status == SquareFillStatus.FINISHED
+
+    override val currentScore: Int
+        get() = state.score
+
+    override fun updateElapsed(seconds: Int) {
+        if (state.status == SquareFillStatus.PLAYING && seconds > state.timeElapsedSeconds) {
+            state = state.copy(timeElapsedSeconds = seconds)
         }
-        return state
+    }
+
+    override fun perform(action: GameAction): Boolean {
+        val before = state
+        when (action) {
+            is GameAction.SelectCell -> selectCell(action.row, action.col)
+            is GameAction.InputLetter -> inputLetter(action.letter)
+            GameAction.DeleteLetter -> deleteLetter()
+            else -> Unit
+        }
+        return state !== before
     }
 
     private fun updateActiveWordAndClue(row: Int, col: Int, preferHorizontal: Boolean) {
@@ -419,27 +427,5 @@ class SquareFillEngine(
                 }
             }
         }
-    }
-
-    private fun getRandomPuzzlePreset(): List<WordPlacement> {
-        val presets = listOf(
-            listOf(
-                WordPlacement(1, "SINAV", "💡 Okuldaki başarı testi", startRow = 1, startCol = 1, isHorizontal = true),
-                WordPlacement(2, "NOKTA", "💡 Cümle sonundaki işaret", startRow = 1, startCol = 3, isHorizontal = false),
-                WordPlacement(3, "KALEM", "💡 Yazı yazma aracı", startRow = 3, startCol = 3, isHorizontal = true),
-                WordPlacement(4, "LIMON", "💡 Ekşi sarı narenciye", startRow = 3, startCol = 5, isHorizontal = false),
-                WordPlacement(5, "MEYVE", "💡 Bitkisel tatlı yiyecek", startRow = 3, startCol = 7, isHorizontal = false),
-                WordPlacement(6, "MAYA", "💡 Hamuru kabartan madde", startRow = 5, startCol = 5, isHorizontal = true)
-            ),
-            listOf(
-                WordPlacement(1, "DÜNYA", "💡 Üzerinde yaşadığımız gezegen", startRow = 1, startCol = 1, isHorizontal = true),
-                WordPlacement(2, "NEHİR", "💡 Akarsu, ırmak", startRow = 1, startCol = 3, isHorizontal = false),
-                WordPlacement(3, "ANKARA", "💡 Türkiye'nin başkenti", startRow = 1, startCol = 5, isHorizontal = false),
-                WordPlacement(4, "HAKEM", "💡 Maçı yöneten kişi", startRow = 3, startCol = 3, isHorizontal = true),
-                WordPlacement(5, "MEYVE", "💡 Bitkisel tatlı yiyecek", startRow = 3, startCol = 7, isHorizontal = false),
-                WordPlacement(6, "ROMAN", "💡 Uzun kurgusal edebi eser", startRow = 5, startCol = 3, isHorizontal = false)
-            )
-        )
-        return presets[random.nextInt(presets.size)]
     }
 }

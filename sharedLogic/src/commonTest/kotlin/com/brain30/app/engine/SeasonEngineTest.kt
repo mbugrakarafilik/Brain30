@@ -16,7 +16,7 @@ class SeasonEngineTest {
         assertEquals("Ocak Sezonu", seasonState.seasonName)
         assertEquals("2025-01", seasonState.seasonKey)
         assertEquals(15, seasonState.currentDayNumber)
-        assertEquals(30, seasonState.totalDaysInMonth)
+        assertEquals(31, seasonState.totalDaysInMonth)
     }
 
     @Test
@@ -41,20 +41,37 @@ class SeasonEngineTest {
     @Test
     fun testCompletedDaysStatusAndProgress() {
         val testDate = LocalDate(2025, 3, 10)
-        val completedDays = setOf(1, 2, 3)
+        val allGames = GameType.entries.associateWith { 100 }
+        val gameScores = mapOf(
+            1 to allGames,
+            2 to allGames,
+            3 to allGames,
+            4 to allGames - GameType.PAIR_MATCH // 3 oyun günü tamamlamaz
+        )
 
         val seasonState = SeasonEngine.generateSeasonState(
             today = testDate,
-            completedDays = completedDays
+            gameScores = gameScores
         )
 
         assertEquals(3, seasonState.completedDaysCount)
 
         val day1 = seasonState.days.first { it.dayNumber == 1 }
         assertEquals(DayStatus.COMPLETED, day1.status)
+        assertEquals(400, day1.score)
 
         val day4 = seasonState.days.first { it.dayNumber == 4 }
         assertEquals(DayStatus.AVAILABLE, day4.status)
+    }
+
+    @Test
+    fun testMonthLengthsAndLastDayIsPlayable() {
+        fun daysOf(date: LocalDate) = SeasonEngine.generateSeasonState(today = date).days
+
+        assertEquals(28, daysOf(LocalDate(2026, 2, 1)).size)
+        assertEquals(29, daysOf(LocalDate(2028, 2, 1)).size)
+        assertEquals(30, daysOf(LocalDate(2026, 4, 1)).size)
+        assertEquals(DayStatus.AVAILABLE, daysOf(LocalDate(2026, 12, 31)).last().status)
     }
 
     @Test

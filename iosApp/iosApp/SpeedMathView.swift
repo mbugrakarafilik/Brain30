@@ -2,74 +2,26 @@ import SwiftUI
 import SharedLogic
 
 struct SpeedMathView: View {
-    let dayNumber: Int
-    let onGameFinished: (Int32, Int32) -> Void
+    let state: SpeedMathState
+    let onOptionClick: (Int32) -> Void
+    let onContinue: () -> Void
     let onBackClick: () -> Void
-
-    @StateObject private var engineWrapper = SpeedMathEngineWrapper()
 
     var body: some View {
         ZStack {
             Color(red: 0.07, green: 0.08, blue: 0.13)
                 .ignoresSafeArea()
 
-            if engineWrapper.state.status == .finished {
-                SpeedMathResultView(
-                    state: engineWrapper.state,
-                    onContinue: {
-                        onGameFinished(engineWrapper.state.score, engineWrapper.state.correctCount)
-                    }
-                )
+            if state.status == .finished {
+                SpeedMathResultView(state: state, onContinue: onContinue)
             } else {
                 SpeedMathPlayingView(
-                    state: engineWrapper.state,
-                    onOptionClick: { option in
-                        engineWrapper.submitAnswer(option: option)
-                    },
+                    state: state,
+                    onOptionClick: onOptionClick,
                     onBackClick: onBackClick
                 )
             }
         }
-        .onAppear {
-            engineWrapper.startNewGame()
-        }
-    }
-}
-
-class SpeedMathEngineWrapper: ObservableObject {
-    private let engine = SpeedMathEngine()
-    private var timer: Timer? = nil
-
-    @Published var state: SpeedMathState
-
-    init() {
-        self.state = engine.state
-    }
-
-    func startNewGame() {
-        self.state = engine.startNewGame(questionCount: 15)
-        startTimer()
-    }
-
-    private func startTimer() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            if self.state.status == .playing {
-                self.state = self.engine.onTickSecond()
-            }
-        }
-    }
-
-    func submitAnswer(option: Int32) {
-        self.state = engine.submitAnswer(selectedAnswer: option)
-        if self.state.status == .finished {
-            timer?.invalidate()
-        }
-    }
-
-    deinit {
-        timer?.invalidate()
     }
 }
 

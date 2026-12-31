@@ -22,7 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,19 +30,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brain30.app.game.squarefill.CrosswordCell
 import com.brain30.app.game.squarefill.SquareFillState
 import com.brain30.app.game.squarefill.SquareFillStatus
 
 @Composable
 fun SquareFillScreen(
-    viewModel: SquareFillViewModel,
-    onGameFinished: (score: Int, totalWords: Int) -> Unit = { _, _ -> },
-    onBackClick: () -> Unit = {}
+    state: SquareFillState,
+    onCellClick: (Int, Int) -> Unit,
+    onKeyPress: (Char) -> Unit,
+    onDeletePress: () -> Unit,
+    onContinueClick: () -> Unit,
+    onBackClick: () -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -53,17 +52,15 @@ fun SquareFillScreen(
             SquareFillStatus.FINISHED -> {
                 SquareFillResultContent(
                     state = state,
-                    onContinueClick = {
-                        onGameFinished(state.score, state.totalWords)
-                    }
+                    onContinueClick = onContinueClick
                 )
             }
             else -> {
                 SquareFillPlayingContent(
                     state = state,
-                    onCellClick = { r, c -> viewModel.selectCell(r, c) },
-                    onKeyPress = { char -> viewModel.inputLetter(char) },
-                    onDeletePress = { viewModel.deleteLetter() },
+                    onCellClick = onCellClick,
+                    onKeyPress = onKeyPress,
+                    onDeletePress = onDeletePress,
                     onBackClick = onBackClick
                 )
             }

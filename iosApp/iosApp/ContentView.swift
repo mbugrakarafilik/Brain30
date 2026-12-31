@@ -3,81 +3,72 @@ import SharedLogic
 
 struct ContentView: View {
     @StateObject private var viewModel = AppViewModel()
-    @State private var activeGameDay: DaySummary? = nil
-    @State private var currentGameType: GameType = .speedMath
+    @State private var isProfileOpen: Bool = false
 
     var body: some View {
         Group {
-            if viewModel.isOnboardingCompleted {
-                if let day = activeGameDay {
-                    switch currentGameType {
-                    case .speedMath:
-                        SpeedMathView(
-                            dayNumber: Int(day.dayNumber),
-                            onGameFinished: { score, correct in
-                                viewModel.markGameCompleted(dayNumber: Int(day.dayNumber), gameType: .speedMath)
-                                currentGameType = .squareFill
-                            },
-                            onBackClick: {
-                                activeGameDay = nil
-                                currentGameType = .speedMath
-                            }
-                        )
-                    case .squareFill:
-                        SquareFillView(
-                            dayNumber: Int(day.dayNumber),
-                            onGameFinished: { score, lines in
-                                viewModel.markGameCompleted(dayNumber: Int(day.dayNumber), gameType: .squareFill)
-                                currentGameType = .wordRush
-                            },
-                            onBackClick: {
-                                activeGameDay = nil
-                                currentGameType = .speedMath
-                            }
-                        )
-                    case .wordRush:
-                        WordRushView(
-                            dayNumber: Int(day.dayNumber),
-                            onGameFinished: { score, words in
-                                viewModel.markGameCompleted(dayNumber: Int(day.dayNumber), gameType: .wordRush)
-                                currentGameType = .pairMatch
-                            },
-                            onBackClick: {
-                                activeGameDay = nil
-                                currentGameType = .speedMath
-                            }
-                        )
-                    case .pairMatch:
-                        PairMatchView(
-                            dayNumber: Int(day.dayNumber),
-                            onGameFinished: { score, pairs in
-                                viewModel.markGameCompleted(dayNumber: Int(day.dayNumber), gameType: .pairMatch)
-                                activeGameDay = nil
-                                currentGameType = .speedMath
-                            },
-                            onBackClick: {
-                                activeGameDay = nil
-                                currentGameType = .speedMath
-                            }
-                        )
-                    default:
-                        EmptyView().onAppear {
-                            activeGameDay = nil
-                            currentGameType = .speedMath
-                        }
-                    }
-                } else {
-                    DashboardView(
-                        viewModel: viewModel,
-                        onStartDayClick: { day in
-                            activeGameDay = day
-                            currentGameType = .speedMath
-                        }
-                    )
-                }
-            } else {
+            if viewModel.isLoading {
+                ProgressView()
+            } else if !viewModel.isOnboardingCompleted {
                 OnboardingView(viewModel: viewModel)
+            } else if let play = viewModel.play {
+                GameView(play: play, store: viewModel.store)
+            } else if isProfileOpen {
+                ProfileView(
+                    viewModel: viewModel,
+                    onCloseClick: { isProfileOpen = false }
+                )
+            } else {
+                DashboardView(
+                    viewModel: viewModel,
+                    onStartDayClick: { day in
+                        viewModel.store.openDay(dayNumber: day.dayNumber)
+                    },
+                    onProfileClick: { isProfileOpen = true }
+                )
             }
+        }
+    }
+}
+
+private struct GameView: View {
+    let play: PlayState
+    let store: Brain30Store
+
+    var body: some View {
+        if let game = play.speedMath {
+            SpeedMathView(
+                state: game,
+                onOptionClick: { store.submitAnswer(answer: $0) },
+                onContinue: { store.continueToNextGame() },
+                onBackClick: { store.closeDay() }
+            )
+        } else if let game = play.squareFill {
+            SquareFillView(
+                state: game,
+                onCellClick: { row, col in store.selectCell(row: Int32(row), col: Int32(col)) },
+                onKeyPress: { store.inputLetter(letter: String($0)) },
+                onDeletePress: { store.deleteLetter() },
+                onContinue: { store.continueToNextGame() },
+                onBackClick: { store.closeDay() }
+            )
+        } else if let game = play.wordRush {
+            WordRushView(
+                state: game,
+                onLetterSelect: { store.pickTile(tileId: $0.id) },
+                onLetterRemove: { store.returnTile(tileId: $0.id) },
+                onShuffle: { store.shuffleTiles() },
+                onClear: { store.clearTiles() },
+                onContinue: { store.continueToNextGame() },
+                onBackClick: { store.closeDay() }
+            )
+        } else if let game = play.pairMatch {
+            PairMatchView(
+                state: game,
+                onCardClick: { store.flipCard(cardId: $0) },
+                onContinue: { store.continueToNextGame() },
+                onBackClick: { store.closeDay() }
+            )
         }
     }
 }

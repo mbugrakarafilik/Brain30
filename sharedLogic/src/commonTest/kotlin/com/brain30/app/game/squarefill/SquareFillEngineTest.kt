@@ -1,5 +1,6 @@
 package com.brain30.app.game.squarefill
 
+import com.brain30.app.content.GeneratedContentProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -8,10 +9,12 @@ import kotlin.test.assertTrue
 
 class SquareFillEngineTest {
 
+    private val content = GeneratedContentProvider().getContent("2026-12", 31)
+
     @Test
     fun testStartNewGame() {
         val engine = SquareFillEngine()
-        val state = engine.startNewGame()
+        val state = engine.startNewGame(content.crosswordWords)
 
         assertEquals(SquareFillStatus.PLAYING, state.status)
         assertEquals(10, state.rows)
@@ -24,7 +27,7 @@ class SquareFillEngineTest {
     @Test
     fun testWordCorrectnessLockingAndScoring() {
         val engine = SquareFillEngine()
-        engine.startNewGame()
+        engine.startNewGame(content.crosswordWords)
 
         val firstWord = engine.state.words.first()
         val coords = (0 until firstWord.word.length).map { i ->
@@ -55,7 +58,7 @@ class SquareFillEngineTest {
     @Test
     fun testWrongWordNoRedHighlightAndRetainsLettersAndEditable() {
         val engine = SquareFillEngine()
-        engine.startNewGame()
+        engine.startNewGame(content.crosswordWords)
 
         val firstWord = engine.state.words.first()
         val coords = (0 until firstWord.word.length).map { i ->
@@ -87,7 +90,7 @@ class SquareFillEngineTest {
     @Test
     fun testBackspaceRetreatsFocusInWord() {
         val engine = SquareFillEngine()
-        engine.startNewGame()
+        engine.startNewGame(content.crosswordWords)
 
         val firstWord = engine.state.words.first()
         val editableCoords = (0 until firstWord.word.length).map { i ->

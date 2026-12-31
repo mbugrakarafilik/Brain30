@@ -1,5 +1,6 @@
 package com.brain30.app.game.pairmatch
 
+import com.brain30.app.content.GeneratedContentProvider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -7,10 +8,12 @@ import kotlin.test.assertTrue
 
 class PairMatchEngineTest {
 
+    private val content = GeneratedContentProvider().getContent("2026-12", 31)
+
     @Test
     fun testStartNewGame() {
         val engine = PairMatchEngine()
-        val state = engine.startNewGame()
+        val state = engine.startNewGame(content.cards)
 
         assertEquals(PairMatchStatus.PLAYING, state.status)
         assertEquals(16, state.cards.size)
@@ -23,7 +26,7 @@ class PairMatchEngineTest {
     @Test
     fun testMatchingPair() {
         val engine = PairMatchEngine()
-        engine.startNewGame()
+        engine.startNewGame(content.cards)
 
         val card1 = engine.state.cards.first()
         val matchingCard = engine.state.cards.first { it.id != card1.id && it.pairId == card1.pairId }
@@ -46,7 +49,7 @@ class PairMatchEngineTest {
     @Test
     fun testMismatchClearing() {
         val engine = PairMatchEngine()
-        engine.startNewGame()
+        engine.startNewGame(content.cards)
 
         val card1 = engine.state.cards.first()
         val wrongCard = engine.state.cards.first { it.id != card1.id && it.pairId != card1.pairId }
@@ -69,7 +72,7 @@ class PairMatchEngineTest {
     @Test
     fun testGameCompletion() {
         val engine = PairMatchEngine()
-        engine.startNewGame()
+        engine.startNewGame(content.cards)
 
         for (pairId in 0 until 8) {
             val pairCards = engine.state.cards.filter { it.pairId == pairId }

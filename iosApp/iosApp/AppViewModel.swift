@@ -1,64 +1,48 @@
 import SwiftUI
 import SharedLogic
 
+/// Ortak Brain30Store'u SwiftUI'a bağlar; uygulama mantığı store'dadır.
 class AppViewModel: ObservableObject {
-    @AppStorage("player_name") var playerName: String = ""
-    @AppStorage("onboarding_completed") var isOnboardingCompleted: Bool = false
+    // DataStore dosyası süreç boyunca yalnızca bir kez açılabilir.
+    private static let sharedStore = Brain30Store_iosKt.createIosStore()
 
-    @Published var seasonState: SeasonState? = nil
+    let store: Brain30Store = AppViewModel.sharedStore
+
+    @Published private(set) var isLoading: Bool = true
+    @Published private(set) var playerName: String = ""
+    @Published private(set) var slogan: String = ""
+    @Published private(set) var isOnboardingCompleted: Bool = false
+    @Published private(set) var totalScore: Int = 0
+    @Published private(set) var seasonState: SeasonState? = nil
+    @Published private(set) var play: PlayState? = nil
+
+    private var subscription: StoreSubscription? = nil
 
     init() {
-        refreshSeasonState()
+        subscription = store.watch { [weak self] state in
+            self?.apply(state)
+        }
+    }
+
+    deinit {
+        subscription?.cancel()
     }
 
     func savePlayerName(_ name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            self.playerName = trimmed
-            self.isOnboardingCompleted = true
-            refreshSeasonState()
-        }
+        store.savePlayerName(name: name)
     }
 
-    func markGameCompleted(dayNumber: Int, gameType: GameType) {
-        let today = SeasonEngine.shared.getCurrentToday()
-        let seasonKey = SeasonEngine.shared.getSeasonKey(year: today.year, monthNumber: today.monthNumber)
-        let key = "games_\(seasonKey)_day_\(dayNumber)"
-        var games = UserDefaults.standard.stringArray(forKey: key) ?? []
-        if !games.contains(gameType.name) {
-            games.append(gameType.name)
-            UserDefaults.standard.set(games, forKey: key)
-        }
-        if games.count >= 4 {
-            let daysKey = "completed_days_\(seasonKey)"
-            var completedDays = UserDefaults.standard.array(forKey: daysKey) as? [Int] ?? []
-            if !completedDays.contains(dayNumber) {
-                completedDays.append(dayNumber)
-                UserDefaults.standard.set(completedDays, forKey: daysKey)
-            }
-        }
-        refreshSeasonState()
+    func updateProfile(name: String, slogan: String) {
+        store.updateProfile(name: name, slogan: slogan)
     }
 
-    func refreshSeasonState() {
-        let today = SeasonEngine.shared.getCurrentToday()
-        let seasonKey = SeasonEngine.shared.getSeasonKey(year: today.year, monthNumber: today.monthNumber)
-
-        let completedDaysArray = UserDefaults.standard.array(forKey: "completed_days_\(seasonKey)") as? [Int] ?? []
-        let completedDayStrings = completedDaysArray.map { String($0) }
-
-        var gamesMap: [String: [String]] = [:]
-        for dayNum in 1...31 {
-            let key = "games_\(seasonKey)_day_\(dayNum)"
-            if let games = UserDefaults.standard.stringArray(forKey: key), !games.isEmpty {
-                gamesMap[String(dayNum)] = games
-            }
-        }
-
-        self.seasonState = SeasonEngine.shared.generateSeasonStateFromStrings(
-            today: today,
-            completedDays: completedDayStrings,
-            completedGamesByDay: gamesMap
-        )
+    private func apply(_ state: AppState) {
+        isLoading = state.isLoading
+        playerName = state.profile.name
+        slogan = state.profile.slogan
+        isOnboardingCompleted = state.profile.isOnboardingCompleted
+        totalScore = Int(state.profile.totalScore)
+        seasonState = state.season
+        play = state.play
     }
 }

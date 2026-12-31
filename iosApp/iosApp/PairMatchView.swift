@@ -2,79 +2,26 @@ import SwiftUI
 import SharedLogic
 
 struct PairMatchView: View {
-    let dayNumber: Int
-    let onGameFinished: (Int32, Int32) -> Void
+    let state: PairMatchState
+    let onCardClick: (Int32) -> Void
+    let onContinue: () -> Void
     let onBackClick: () -> Void
-
-    @StateObject private var engineWrapper = PairMatchEngineWrapper()
 
     var body: some View {
         ZStack {
             Color(red: 0.07, green: 0.08, blue: 0.13)
                 .ignoresSafeArea()
 
-            if engineWrapper.state.status == .finished {
-                PairMatchResultView(
-                    state: engineWrapper.state,
-                    onContinue: {
-                        onGameFinished(engineWrapper.state.score, engineWrapper.state.matchedPairsCount)
-                    }
-                )
+            if state.status == .finished {
+                PairMatchResultView(state: state, onContinue: onContinue)
             } else {
                 PairMatchPlayingView(
-                    state: engineWrapper.state,
-                    onCardClick: { cardId in
-                        engineWrapper.onCardClick(cardId: cardId)
-                    },
+                    state: state,
+                    onCardClick: onCardClick,
                     onBackClick: onBackClick
                 )
             }
         }
-        .onAppear {
-            engineWrapper.startNewGame()
-        }
-    }
-}
-
-class PairMatchEngineWrapper: ObservableObject {
-    private let engine = PairMatchEngine()
-    private var timer: Timer? = nil
-
-    @Published var state: PairMatchState
-
-    init() {
-        self.state = engine.state
-    }
-
-    func startNewGame() {
-        self.state = engine.startNewGame()
-        startTimer()
-    }
-
-    private func startTimer() {
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            if self.state.status == .playing {
-                self.state = self.engine.onTickSecond()
-            }
-        }
-    }
-
-    func onCardClick(cardId: Int32) {
-        let newState = engine.onCardClick(cardId: cardId)
-        self.state = newState
-
-        if newState.isProcessingMismatch {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                guard let self = self else { return }
-                self.state = self.engine.clearMismatch()
-            }
-        }
-    }
-
-    deinit {
-        timer?.invalidate()
     }
 }
 

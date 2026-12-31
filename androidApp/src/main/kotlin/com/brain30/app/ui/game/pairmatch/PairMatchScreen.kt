@@ -23,7 +23,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,19 +31,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brain30.app.game.pairmatch.CardItem
 import com.brain30.app.game.pairmatch.PairMatchState
 import com.brain30.app.game.pairmatch.PairMatchStatus
 
 @Composable
 fun PairMatchScreen(
-    viewModel: PairMatchViewModel,
-    onGameFinished: (score: Int, matchedPairs: Int) -> Unit = { _, _ -> },
-    onBackClick: () -> Unit = {}
+    state: PairMatchState,
+    onCardClick: (Int) -> Unit,
+    onContinueClick: () -> Unit,
+    onBackClick: () -> Unit
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -54,15 +51,13 @@ fun PairMatchScreen(
             PairMatchStatus.FINISHED -> {
                 PairMatchResultContent(
                     state = state,
-                    onContinueClick = {
-                        onGameFinished(state.score, state.matchedPairsCount)
-                    }
+                    onContinueClick = onContinueClick
                 )
             }
             else -> {
                 PairMatchPlayingContent(
                     state = state,
-                    onCardClick = { cardId -> viewModel.onCardClick(cardId) },
+                    onCardClick = onCardClick,
                     onBackClick = onBackClick
                 )
             }
